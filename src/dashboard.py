@@ -11,9 +11,9 @@ import config
 
 console = Console()
 
-def print_header(total_links, log_name):
-    sessions = math.ceil(total_links / config.SESSION_SIZE)
-    console.print(f"\nTotal Links: {total_links} | Total Sessions: {sessions}\n"
+def print_header(total_links, unique_links, log_name):
+    sessions = math.ceil(unique_links / config.SESSION_SIZE)
+    console.print(f"\nTotal Links: {total_links} | Unique Links: {unique_links} | Total Sessions: {sessions}\n"
                   f"Log File: {log_name}\nSaved to: {config.OUTPUT_BASE}\n")
 
 def print_preflight_success(msg):
