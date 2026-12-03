@@ -13,7 +13,7 @@ def main():
     if not run_checks():
         sys.exit(1)
         
-    valid_urls, invalid_urls = parse_links()
+    valid_urls, invalid_urls, total_links = parse_links()
     total_detected = len(valid_urls) + len(invalid_urls)
     
     if not valid_urls:
@@ -22,7 +22,7 @@ def main():
         
     session_logger = Logger(total_detected)
     
-    print_header(len(valid_urls), session_logger.log_name)
+    print_header(total_links, len(valid_urls), session_logger.log_name)
     print_preflight_success("- gallery-dl verified\n- Required files present\n- Cookie.txt format & domain validated\n- Output directories mapped")
     
     for line_num, url in invalid_urls:
