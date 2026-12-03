@@ -109,6 +109,8 @@ def parse_links():
                 for expanded_url in expanded_map.get(url, []):
                     valid_urls.append({'url': expanded_url, 'force': force})
                 
+    total_links = len(valid_urls)
+
     # Remove duplicates globally while preserving order and force flags
     # We treat a normal link and a forced link as distinct entries.
     unique_valid_urls = []
@@ -120,7 +122,7 @@ def parse_links():
             seen.add(identifier)
     valid_urls = unique_valid_urls
             
-    return valid_urls, invalid_urls
+    return valid_urls, invalid_urls, total_links
 
 def get_cookie_path():
     return config.COOKIE_FILE
