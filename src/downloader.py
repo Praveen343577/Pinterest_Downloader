@@ -1,9 +1,32 @@
+import os
 import subprocess
 import time
 import urllib.request
 import config
 import sqlite3
 import re
+
+_ARCHIVE_CACHE = {"path": None, "entries": None}
+
+def _get_archived_entries():
+    if _ARCHIVE_CACHE["entries"] is not None and _ARCHIVE_CACHE["path"] == config.ARCHIVE_FILE:
+        return _ARCHIVE_CACHE["entries"]
+
+    entries = set()
+    if os.path.exists(config.ARCHIVE_FILE):
+        try:
+            conn = sqlite3.connect(config.ARCHIVE_FILE)
+            try:
+                cursor = conn.cursor()
+                entries = {row[0] for row in cursor.execute("SELECT entry FROM archive")}
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            entries = set()
+
+    _ARCHIVE_CACHE["path"] = config.ARCHIVE_FILE
+    _ARCHIVE_CACHE["entries"] = entries
+    return entries
 
 def resolve_url(url):
     if "pin.it" in url.lower():
@@ -21,19 +44,32 @@ def download_url(url, callback=None, force=False):
     start_time = time.time()
     
     actual_url = resolve_url(url)
+    match = re.search(r'/pin/(\d+)', actual_url)
+    pin_id = match.group(1) if match else None
+    archive_key = f"pinterest{pin_id}" if pin_id else None
+    archived_entries = _get_archived_entries()
     
     if force:
-        match = re.search(r'/pin/(\d+)', actual_url)
-        if match:
-            pin_id = match.group(1)
+        if archive_key:
             try:
                 conn = sqlite3.connect(config.ARCHIVE_FILE)
-                cursor = conn.cursor()
-                cursor.execute("DELETE FROM archive WHERE entry = ?", (f"pinterest{pin_id}",))
-                conn.commit()
-                conn.close()
+                try:
+                    cursor = conn.cursor()
+                    cursor.execute("DELETE FROM archive WHERE entry = ?", (archive_key,))
+                    conn.commit()
+                finally:
+                    conn.close()
+                archived_entries.discard(archive_key)
             except Exception:
                 pass
+    elif archive_key and archive_key in archived_entries:
+        return {
+            "url": url,
+            "status": "EXISTS",
+            "items_downloaded": 0,
+            "error_message": None,
+            "duration": time.time() - start_time
+        }
     
     template = "{id}_{num}.{extension}"
     
@@ -104,8 +140,12 @@ def download_url(url, callback=None, force=False):
     if rc == 0:
         if items > 0:
             status = "FORCED" if force else "SUCCESS"
+            if archive_key:
+                archived_entries.add(archive_key)
         elif skipped_items > 0:
             status = "EXISTS"
+            if archive_key:
+                archived_entries.add(archive_key)
         else:
             status = "EMPTY"
         error_message = None
