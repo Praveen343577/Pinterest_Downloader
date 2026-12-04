@@ -62,6 +62,7 @@ class DashboardManager:
         self.task_id = self.progress.add_task("Overall Progress", total=self.total_links, success=0, fail=0, exists=0, empty=0, deadlink=0, forced=0)
         self.live = Live(self.progress, console=console, refresh_per_second=4)
         self.results_log = []
+        self._last_ui_update = 0.0
 
     def _build_grid(self):
         grid = Table.grid(expand=True)
@@ -123,7 +124,11 @@ class DashboardManager:
                 
         return grid
 
-    def update_display(self):
+    def update_display(self, force=False):
+        now = time.monotonic()
+        if not force and (now - self._last_ui_update) < 0.1:
+            return
+        self._last_ui_update = now
         self.live.update(self._build_grid())
 
     def __enter__(self):
@@ -131,6 +136,7 @@ class DashboardManager:
         return self
         
     def __exit__(self, exc_type, exc_val, exc_tb):
+        self.update_display(force=True)
         self.live.stop()
 
     def new_link(self, index, url, pass_num=1):
@@ -197,7 +203,7 @@ class DashboardManager:
 
     def set_pause(self, msg):
         self.delay_msg = msg
-        self.update_display()
+        self.update_display(force=True)
 
     def print_result(self, status, items, url):
         trunc_url = url[:80] + ("..." if len(url) > 80 else "")
