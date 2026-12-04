@@ -544,3 +544,9 @@ Date : 03-Dec-2026
     - parser.py: Captures total_links = len(valid_urls) before global deduplication and returns (valid_urls, invalid_urls, total_links) from parse_links().
     - main.py: Unpacks total_links from parse_links() and passes (total_links, len(valid_urls), session_logger.log_name) to print_header().
     - dashboard.py: Updated print_header(total_links, unique_links, log_name) to compute sessions = math.ceil(unique_links / config.SESSION_SIZE) and print Total Links: {total_links} | Unique Links: {unique_links} | Total Sessions: {sessions}.
+
+
+
+
+
+Date : 04-Dec-2026
