@@ -37,7 +37,7 @@ def main():
     start_time = time.time()
     
     with DashboardManager(len(valid_urls)) as dash:
-        failed_links = valid_urls.copy()
+        failed_links = list(enumerate(valid_urls))
         
         for pass_num in range(1, getattr(config, 'MAX_RETRIES', 3) + 1):
             if not failed_links:
@@ -50,8 +50,7 @@ def main():
             failed_links = []
             is_retry = (pass_num > 1)
             
-            for i, item in enumerate(current_links):
-                orig_i = valid_urls.index(item)
+            for i, (orig_i, item) in enumerate(current_links):
                 url_str = item['url']
                 force_flag = item['force']
                 dash.new_link(orig_i, url_str, pass_num)
@@ -61,9 +60,12 @@ def main():
                     
                 while True:
                     result = download_url(url_str, callback=cb, force=force_flag)
-                    extracted_metadata, extra_videos = organize_metadata()
-                    result['extracted_metadata'] = extracted_metadata
-                    result['items_downloaded'] += extra_videos
+                    if result['items_downloaded'] > 0:
+                        extracted_metadata, extra_videos = organize_metadata()
+                        result['extracted_metadata'] = extracted_metadata
+                        result['items_downloaded'] += extra_videos
+                    else:
+                        result['extracted_metadata'] = []
                     
                     status = result['status']
                     
@@ -80,7 +82,7 @@ def main():
                 dash.print_result(status, result['items_downloaded'], url_str)
                 
                 if not success and status != 'DEADLINK':
-                    failed_links.append(item)
+                    failed_links.append((orig_i, item))
                 
                 if i < len(current_links) - 1:
                     if status != 'EXISTS':
