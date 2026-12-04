@@ -458,10 +458,13 @@ Date : 6-Aug-2026
 - Case Study: Behavior of script on different types of Pinterest links
 
     - Direct Pin Links (e.g., pinterest.com/pin/123456789/):
-        - gallery-dl is smart enough to extract the Pin ID directly from the URL itself. 
-        - It checks that ID against local SQLite database before making any network requests. 
-        - If the ID is found in database, it skips it instantly—making zero calls to Pinterest. 
-        - Pinterest never registers a visit.
+        - [NOTE - Corrected 05-Dec-2026]: Contrary to the earlier assumption below, `gallery-dl.exe` (`PinterestPinExtractor`) actually makes a live HTTPS API call to Pinterest *before* evaluating `-o archive-format={id}` against `DownloadArchive.sqlite3`.
+        - True offline skipping is now handled directly by `src/downloader.py` (added 05-Dec-2026), which pre-loads `DownloadArchive.sqlite3` and skips archived `/pin/<id>` URLs before spawning `gallery-dl.exe`.
+        - Previously assumed behavior:
+            - gallery-dl is smart enough to extract the Pin ID directly from the URL itself.
+            - It checks that ID against local SQLite database before making any network requests.
+            - If the ID is found in database, it skips it instantly—making zero calls to Pinterest.
+            - Pinterest never registers a visit.
 
     - Board or Profile Links:
         - To know what pins are inside a board, gallery-dl must make an API call to Pinterest to fetch the list of contents. 
@@ -549,4 +552,18 @@ Date : 03-Dec-2026
 
 
 
-Date : 04-Dec-2026
+Date : 05-Dec-2026
+
+- Optimization: Offline SQLite Archive Pre-Check & Skip Overhead Reduction (`src/downloader.py`, `src/main.py`, `src/dashboard.py`) [MODIFY]
+    - Root Cause Identified:
+        - `gallery-dl.exe` (`PinterestPinExtractor`) fetches pin metadata from Pinterest over HTTPS before checking `-o archive-format={id}` against `DownloadArchive.sqlite3`.
+        - Combined with ~2s per-invocation PyInstaller startup overhead for `resources/gallery-dl.exe` and rapid-fire requests (since `EXISTS` bypassed Python delays) triggering Pinterest throttling/retries, evaluating 100 already-downloaded pins took ~20 minutes instead of milliseconds.
+    - Fix 1 (`src/downloader.py`):
+        - Added `_get_archived_entries()` to load all `entry` keys from `DownloadArchive.sqlite3` into an in-memory `set` once (avoiding SQLite lock contention with `gallery-dl.exe`).
+        - In `download_url()`, after `resolve_url()`, extracts the Pin ID (`/pin/(\d+)`) and checks `pinterest{pin_id}` against the cached archive set when `force=False`. Matching pins immediately return `EXISTS` without spawning `gallery-dl.exe` or contacting Pinterest.
+        - Keeps the in-memory set synchronized when `force=True` deletes an entry or when `gallery-dl.exe` completes a download/skip.
+    - Fix 2 (`src/main.py`):
+        - Guarded `organize_metadata()` behind `if result['items_downloaded'] > 0:`, eliminating three `os.listdir(config.OUTPUT_BASE)` scans on every `EXISTS`, `DEADLINK`, `EMPTY`, or failed link.
+    - Fix 3 (`src/main.py`, `src/dashboard.py`):
+        - Replaced `valid_urls.index(item)` ($O(N^2)$) with `(orig_i, item)` tuple tracking in `failed_links` / `current_links`.
+        - Throttled `DashboardManager.update_display()` to at most once every 0.1s (`force=True` on `__exit__` and `set_pause`), preventing redundant Rich table rebuilds during rapid instant skips.
