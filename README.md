@@ -36,6 +36,7 @@ A Python CLI tool for bulk-downloading Pinterest pins, boards, profiles, and `pi
    - Add one URL per line (pins, boards, profiles, or `pin.it` short-links).
    - Lines starting with `#` are treated as comments.
    - Prefix a line with `!` or `[FORCE]` to force re-downloading an already-archived link:
+   
      ```text
      # Direct pin and board examples
      https://www.pinterest.com/pin/123456789/
