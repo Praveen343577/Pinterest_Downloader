@@ -21,6 +21,7 @@ A Python CLI tool for bulk-downloading Pinterest pins, boards, profiles, and `pi
 - **Python 3** (tested with Python 3.12 bytecode present)
 - **`gallery-dl.exe`** placed at `resources/gallery-dl.exe`
 - **Python packages** from `requirements.txt`:
+
   ```bash
   pip install -r requirements.txt
   ```
@@ -47,6 +48,7 @@ A Python CLI tool for bulk-downloading Pinterest pins, boards, profiles, and `pi
    - *Optional*: To extract all pin URLs directly from a board in your browser, open the board page, paste the contents of `BoardExtractor.js` into the DevTools Console (`F12`), and paste the copied URLs into `Links.txt`.
 
 3. **Run the Downloader**
+
    ```bash
    python src/main.py
    ```
