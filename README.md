@@ -16,30 +16,6 @@ A Python CLI tool for bulk-downloading Pinterest pins, boards, profiles, and `pi
 - **Live Terminal Dashboard & JSON Logs**: Displays overall progress, status counters (`SUCCESS`, `FAILED`, `EXISTS`, `EMPTY`, `DEADLINK`, `FORCED`), ETA, and a rolling 20-row results table, and writes detailed session logs to `Pinterest/YYYY_MM_DD/Logs/Log <N> YYYY_MM_DD.json`.
 - **Browser Helper (`BoardExtractor.js`)**: DevTools console script to auto-scroll a Pinterest board and copy all `/pin/<id>/` URLs to the clipboard.
 
-## Project Structure
-
-```text
-Pinterest_Downloader/
-├── src/
-│   ├── main.py          # Entry point, multi-pass orchestration, delays & cooldowns
-│   ├── config.py        # Paths, rate limits, retry counts, and timeout settings
-│   ├── preflight.py     # Startup validation (gallery-dl.exe, Links.txt, Cookie.txt)
-│   ├── parser.py        # Links.txt parsing, force flags, board/profile expansion & deduplication
-│   ├── downloader.py    # Offline archive pre-check, pin.it resolution, gallery-dl runner
-│   ├── organizer.py     # Carousel video recovery, sequential renaming, metadata deduplication
-│   ├── network.py       # Connectivity checks and exponential-backoff pause/resume
-│   ├── dashboard.py     # Live Rich terminal UI and summary output
-│   └── logger.py        # Numbered JSON session logging
-├── resources/
-│   └── gallery-dl.exe   # Required gallery-dl binary
-├── BoardExtractor.js    # Browser console script to extract pin URLs from a board
-├── build.bat            # PyInstaller build script for standalone Downloader.exe
-├── requirements.txt     # Python dependencies (rich, pyinstaller)
-├── Links.txt            # Input URLs (one per line)
-├── Cookie.txt           # Netscape-format Pinterest cookies
-└── DownloadArchive.sqlite3
-```
-
 ## Prerequisites
 
 - **Python 3** (tested with Python 3.12 bytecode present)
