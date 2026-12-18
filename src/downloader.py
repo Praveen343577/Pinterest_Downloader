@@ -7,6 +7,15 @@ import sqlite3
 import re
 
 _ARCHIVE_CACHE = {"path": None, "entries": None}
+_PIN_ARCHIVE_KEY_RE = re.compile(r'^(pinterest\d+)(?:_.+)?$')
+
+
+def _normalize_archive_entry(entry):
+    if not isinstance(entry, str):
+        return entry
+    m = _PIN_ARCHIVE_KEY_RE.match(entry)
+    return m.group(1) if m else entry
+
 
 def _get_archived_entries():
     if _ARCHIVE_CACHE["entries"] is not None and _ARCHIVE_CACHE["path"] == config.ARCHIVE_FILE:
@@ -18,7 +27,7 @@ def _get_archived_entries():
             conn = sqlite3.connect(config.ARCHIVE_FILE)
             try:
                 cursor = conn.cursor()
-                entries = {row[0] for row in cursor.execute("SELECT entry FROM archive")}
+                entries = {_normalize_archive_entry(row[0]) for row in cursor.execute("SELECT entry FROM archive")}
             finally:
                 conn.close()
         except sqlite3.Error:
@@ -55,7 +64,10 @@ def download_url(url, callback=None, force=False):
                 conn = sqlite3.connect(config.ARCHIVE_FILE)
                 try:
                     cursor = conn.cursor()
-                    cursor.execute("DELETE FROM archive WHERE entry = ?", (archive_key,))
+                    cursor.execute(
+                        "DELETE FROM archive WHERE entry = ? OR entry LIKE ?",
+                        (archive_key, f"{archive_key}_%"),
+                    )
                     conn.commit()
                 finally:
                     conn.close()
@@ -79,7 +91,7 @@ def download_url(url, callback=None, force=False):
         "--download-archive", config.ARCHIVE_FILE,
         "--directory", config.OUTPUT_BASE,
         "-o", "directory=[\".\"]",
-        "-o", "archive-format={id}",
+        "-o", "archive-format={id}_{num}",
         "--filename", template,
         "--write-metadata",
         "--sleep-request", "1-3",
