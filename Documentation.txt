@@ -567,3 +567,22 @@ Date : 05-Dec-2026
     - Fix 3 (`src/main.py`, `src/dashboard.py`):
         - Replaced `valid_urls.index(item)` ($O(N^2)$) with `(orig_i, item)` tuple tracking in `failed_links` / `current_links`.
         - Throttled `DashboardManager.update_display()` to at most once every 0.1s (`force=True` on `__exit__` and `set_pause`), preventing redundant Rich table rebuilds during rapid instant skips.
+
+
+
+
+
+Date : 18-Dec-2026
+
+- Carousel Video Quality Priority, HLS Remuxing & Filename Sanitization (`src/config.py`, `src/organizer.py`) [MODIFY]
+    - `src/config.py`:
+        - Added `USER_FFMPEG`, `BUNDLED_FFMPEG`, and `FFMPEG_PATH` resolution (checking `resources/ffmpeg.exe`, PyInstaller `_MEIPASS`, and system `PATH` via `shutil.which("ffmpeg")`).
+    - `src/organizer.py`:
+        - Added `select_carousel_video_url()` to prefer direct `.mp4` streams highest-first (`V_1080P` -> `V_720P` -> `V_480P` -> `V_360P`, then any remaining `.mp4` entries sorted by `width * height` descending) and inspect URL paths via `urllib.parse.urlparse()` so query parameters do not break extension detection.
+        - Separated `.m3u8` HLS playlists (`V_HLSV4`, `V_HLSV3_MOBILE`, `V_HLSV3`) from direct `.mp4` URLs so playlist text is never saved as a corrupt `.mp4` file.
+        - Added `_download_mp4()` for atomic `.part` streaming downloads and `_remux_hls_to_mp4()` to remux `.m3u8` streams into valid `.mp4` files using `ffmpeg` (`-c copy -movflags +faststart -f mp4`) when available, skipping cleanly otherwise.
+        - Added `sanitize_filename()` to strip control characters and Windows-illegal characters (`<>:"/\|?*`), trim leading/trailing spaces and dots, cap names at 80 characters, and guard Windows reserved device names (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`), falling back to `unknown_user`.
+        - Applied filename sanitization to creator `account_name`, `video_id`, file extensions, and `pin_id` before deduplicating base names or moving files.
+
+
+
