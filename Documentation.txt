@@ -586,3 +586,16 @@ Date : 18-Dec-2026
 
 
 
+
+
+Date : 19-Dec-2026
+
+- Per-Slot Archive Keys for Multi-Media Carousel Pins (`src/downloader.py`) [MODIFY]
+    - Root Cause Identified:
+        - Passing `-o "archive-format={id}"` caused `gallery-dl.exe` to record `pinterest<pin_id>` immediately after downloading Slot 0 of a carousel pin, causing `gallery-dl.exe` to skip remaining slots (such as standalone images in mixed video+image carousels) as archive duplicates.
+    - Resolution:
+        - Updated the `gallery-dl.exe` flag to `-o "archive-format={id}_{num}"` so each media slot (`pinterest<pin_id>_1`, `_2`, etc.) is tracked individually.
+        - Added `_normalize_archive_entry()` in `_get_archived_entries()` so offline `EXISTS` checks match both legacy `pinterest<pin_id>` rows and new `pinterest<pin_id>_<num>` slot rows.
+        - Updated `force=True` SQLite cleanup to delete both `entry = ?` (`pinterest<pin_id>`) and `entry LIKE ?` (`pinterest<pin_id>_%`) rows before re-downloading.
+
+
