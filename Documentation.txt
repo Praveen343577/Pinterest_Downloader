@@ -599,3 +599,11 @@ Date : 19-Dec-2026
         - Updated `force=True` SQLite cleanup to delete both `entry = ?` (`pinterest<pin_id>`) and `entry LIKE ?` (`pinterest<pin_id>_%`) rows before re-downloading.
 
 
+
+
+
+Date : 20-Dec-2026
+
+- Whole-Second Summary Duration Formatting (`src/dashboard.py`) [MODIFY]
+    - Updated `print_summary()` to round `total_time` to whole seconds (`total_seconds = round(total_time)`) before splitting into hours, minutes, and seconds with `divmod()`.
+    - Displays whole seconds in the final summary (e.g., `4.5` -> `4seconds`, `4.55` -> `5seconds`) and prevents rollover artifacts such as `60seconds` or `1mins 60seconds`.
